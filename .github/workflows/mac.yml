@@ -1,0 +1,73 @@
+# Select V4 for a Mac, made and tried on GitHub's own Macs. Started by hand only.
+name: Mac
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: The release it is for, default: v4.1.1 }
+      upto: { description: How far to go, type: choice, options: [app, file, publish], default: app }
+permissions:
+  contents: write
+concurrency: mac
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  make:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize; df -h / | tail -1
+      - name: The app
+        run: bash mac/build.sh "${{ inputs.tag }}" app
+      - name: Tried
+        run: |
+          W=$RUNNER_TEMP/select; mkdir -p seen
+          gh release download mac-try -R "$GITHUB_REPOSITORY" -p 'from-windows.*' -D "$W/test" || true
+          B=(); [ -f "$W/test/from-windows.select" ] && B=("--backup=$W/test/from-windows.select" "--counts=$W/test/from-windows.json")
+          node mac/check.mjs "--exe=$W/Select V4.app/Contents/MacOS/Select V4" --out=seen "--tools=$W/tools" "${B[@]}" | tee seen/check-apple.txt; exit ${PIPESTATUS[0]}
+      - name: The file to download
+        if: inputs.upto != 'app'
+        run: bash mac/build.sh "${{ inputs.tag }}" dmg
+      - name: Opened as a person opens it
+        if: inputs.upto != 'app'
+        run: bash mac/first.sh "$RUNNER_TEMP/select/Select-V4-Mac.dmg" seen apple
+      - name: Put aside for the Intel Mac
+        if: inputs.upto != 'app'
+        run: gh release upload mac-try "$RUNNER_TEMP/select/Select-V4-Mac.dmg" "$RUNNER_TEMP/select/Select-V4-Mac.dmg.sha256" -R "$GITHUB_REPOSITORY" --clobber
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: seen-apple, path: seen, retention-days: 3 }
+  intel:
+    needs: make
+    if: inputs.upto != 'app'
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize
+      - name: The file, as downloaded
+        run: |
+          W=$RUNNER_TEMP/select; mkdir -p "$W/tools" seen; cd "$W"
+          gh release download mac-try -R "$GITHUB_REPOSITORY" --clobber & A=$!
+          (cd tools && echo '{"private":true}' > package.json && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --silent --no-audit --no-fund playwright@1.63.0) & B=$!
+          wait $A; wait $B; shasum -a 256 -c Select-V4-Mac.dmg.sha256
+      - name: Opened as a person opens it
+        run: bash mac/first.sh "$RUNNER_TEMP/select/Select-V4-Mac.dmg" seen intel
+      - name: Tried
+        run: |
+          W=$RUNNER_TEMP/select; B=(); [ -f "$W/from-windows.select" ] && B=("--backup=$W/from-windows.select" "--counts=$W/from-windows.json")
+          node mac/check.mjs "--exe=/Applications/Select V4.app/Contents/MacOS/Select V4" --out=seen "--tools=$W/tools" "${B[@]}" | tee seen/check-intel.txt; exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: seen-intel, path: seen, retention-days: 3 }
+  publish:
+    needs: [make, intel]
+    if: inputs.upto == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Beside the Windows one
+        run: |
+          gh release download mac-try -R "$GITHUB_REPOSITORY" -p 'Select-V4-Mac.dmg*'
+          sha256sum -c Select-V4-Mac.dmg.sha256
+          gh release upload "${{ inputs.tag }}" Select-V4-Mac.dmg -R "$GITHUB_REPOSITORY" --clobber
