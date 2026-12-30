@@ -1,0 +1,1600 @@
+/*
+ * The look of Select V4 (v4/DESIGN.md): what every page is built from, in Select and in every app. A plain ground, cards with a thin light
+ * edge, big narrow figures, small typewriter words, one bright colour. The colours are kit/look/tokens.css, written from look.ts.
+ *
+ * Every class begins with v-, so nothing of an app's own is touched by it. The names are few on purpose: a page is a board (v-board) of cards
+ * (v-card), a card has a head (v-head) and holds rows, figures, steps, rings and fields.
+ */
+
+/* ------------------------------------------------------------------ the letters */
+/* Barlow Condensed (OFL) for figures and titles, IBM Plex Mono (OFL) for small words; Inter for everything read */
+@font-face {
+  font-family: 'Select Display';
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Select Display';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Select Display';
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Select Display';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Select Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Select Mono';
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --v-sans:
+    'Select Sans', 'Inter Variable', Inter, 'Vazirmatn Variable', Vazirmatn, system-ui, sans-serif;
+  --v-display:
+    'Select Display', 'Barlow Condensed', 'Bahnschrift Condensed', 'Arial Narrow',
+    'Vazirmatn Variable', sans-serif;
+  --v-mono:
+    'Select Mono', 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', 'Vazirmatn Variable', monospace;
+  /* room: between cards, inside one, at the page's edge */
+  --v-gap: 14px;
+  --v-in: 16px;
+  --v-page: 16px;
+  /* corners: a card, a thing in a card, a small thing */
+  --v-r: 18px;
+  --v-r2: 12px;
+  --v-r3: 8px;
+  --v-quick: 0.12s;
+  --v-move: 0.22s;
+  --v-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* how much of the glow comes through a card (the Look: none 100, soft 90, strong 80) */
+  --v-through: 88%;
+}
+/* made from the colour, wherever a colour is named (the page, a family's row, one card, a box in a tone) */
+:root,
+[data-colour],
+[data-base],
+[data-tone] {
+  --v-soft: color-mix(in srgb, var(--v-fill) 15%, transparent);
+  --v-softer: color-mix(in srgb, var(--v-fill) 8%, transparent);
+  --v-line: color-mix(in srgb, var(--v-fill) 45%, transparent);
+  --v-run: linear-gradient(90deg, var(--v-fill), var(--v-fill-2));
+  --v-rise: linear-gradient(0deg, var(--v-fill), var(--v-fill-2));
+  /* a card's ground with the glow through it; a thing pointed at */
+  --v-glass: color-mix(in srgb, var(--v-card) var(--v-through), transparent);
+  --v-hover: color-mix(in srgb, var(--v-ink) 7%, transparent);
+  /* the names the families' own fixes read (kit/look/apps.mjs) */
+  --bd-clear: transparent;
+  --bd-card: var(--v-glass);
+  --bd-thick: var(--v-solid);
+  --bd-solid: var(--v-solid);
+  --bd-well: var(--v-well);
+  --bd-on-ink: var(--v-ground);
+  --bd-ink: var(--v-ink);
+  --bd-ink2: var(--v-ink-2);
+  --bd-ink3: var(--v-ink-3);
+  --bd-alarm: var(--v-bad);
+  --bd-done: var(--v-good);
+  --bd-gold: var(--v-text);
+  --bd-word: 100%;
+  --select-column: 100vw;
+}
+
+/* ------------------------------------------------------------------ an app in a window of its own */
+/* in Select the ground and the glow are Select's, behind the app (every page is given a clear ground, kit/look/apps.mjs); alone they are the
+   page's own (in-select.js says which it is) */
+html[data-select-app][data-alone] {
+  --alone-1: color-mix(in srgb, var(--v-deep) 64%, transparent);
+  --alone-2: color-mix(in srgb, var(--v-deep) 48%, transparent);
+  background:
+    radial-gradient(58vw 64vh at 3% 0%, var(--alone-1), transparent 72%) fixed,
+    radial-gradient(54vw 72vh at 100% 104%, var(--alone-2), transparent 72%) fixed,
+    var(--v-ground) !important;
+}
+html[data-alone][data-glow='soft'] {
+  --alone-1: color-mix(in srgb, var(--v-deep) 32%, transparent);
+  --alone-2: color-mix(in srgb, var(--v-deep) 24%, transparent);
+}
+html[data-alone][data-base='white'] {
+  --alone-1: color-mix(in srgb, var(--v-fill) 22%, transparent);
+  --alone-2: color-mix(in srgb, var(--v-fill) 16%, transparent);
+}
+html[data-alone][data-glow='none'][data-base] {
+  --alone-1: transparent;
+  --alone-2: transparent;
+}
+@media print {
+  html[data-select-app][data-alone] {
+    background: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ what scrolls */
+/* thin, without arrows, and quiet until it is pointed at. (A sheet that sets scrollbar-width or scrollbar-color takes the browser's own instead: none
+   does, but to hide one with `none`.) */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    min-height: 44px;
+    border: 3px solid transparent;
+    border-radius: 99px;
+    background: var(--v-edge-2) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--v-ink-3);
+  }
+}
+
+/* ------------------------------------------------------------------ the board */
+/** Twelve columns; a card says how many it takes (v-3 … v-12) and, where the page is a set of rows, how many of those (v-tall-2). */
+.v-board {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--v-gap);
+  align-items: stretch;
+}
+.v-1 {
+  grid-column: span 1;
+}
+.v-2 {
+  grid-column: span 2;
+}
+.v-3 {
+  grid-column: span 3;
+}
+.v-4 {
+  grid-column: span 4;
+}
+.v-5 {
+  grid-column: span 5;
+}
+.v-6 {
+  grid-column: span 6;
+}
+.v-7 {
+  grid-column: span 7;
+}
+.v-8 {
+  grid-column: span 8;
+}
+.v-9 {
+  grid-column: span 9;
+}
+.v-10 {
+  grid-column: span 10;
+}
+.v-12 {
+  grid-column: 1 / -1;
+}
+.v-tall-2 {
+  grid-row: span 2;
+}
+.v-tall-3 {
+  grid-row: span 3;
+}
+.v-tall-4 {
+  grid-row: span 4;
+}
+
+/** Two or three panes side by side, each scrolling by itself: a list, the thing, what belongs to it. */
+.v-panes {
+  display: grid;
+  grid-template-columns: var(--v-panes, minmax(260px, 340px) minmax(0, 1fr) minmax(280px, 380px));
+  gap: var(--v-gap);
+  min-height: 0;
+}
+.v-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.v-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v-gap);
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------ the card */
+.v-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* what is in it is as wide as it, also where the card is a link and an app sets a link's words in its middle for a thumb */
+  align-items: stretch;
+  padding: var(--v-in);
+  border: 1px solid var(--v-edge);
+  border-radius: var(--v-r);
+  background: linear-gradient(var(--v-sheen), transparent 72px), var(--v-glass);
+  color: var(--v-ink);
+}
+/* the one that matters most on a page: the colour's own depth, running out of its corner */
+.v-card.is-hot {
+  border-color: color-mix(in srgb, var(--v-fill) 38%, var(--v-edge));
+  background:
+    linear-gradient(rgb(255 255 255 / 0.05), transparent 72px),
+    linear-gradient(
+      112deg,
+      var(--v-deep),
+      color-mix(in srgb, var(--v-deep) 62%, var(--v-deep-2)) 46%,
+      var(--v-deep-2)
+    );
+  color: #fff;
+  --v-ink: #fff;
+  --v-ink-2: rgb(255 255 255 / 0.93);
+  --v-ink-3: rgb(255 255 255 / 0.87);
+  --v-track: rgb(255 255 255 / 0.24);
+  --v-edge: rgb(255 255 255 / 0.22);
+  --v-text: #fff;
+  /* what stands on it, the same in Black and in White: its wells darker than it, its buttons lighter, its lines and the keyboard's ring white
+     (menus and windows are drawn outside it) */
+  --v-well: rgb(0 0 0 / 0.24);
+  --v-glass: rgb(255 255 255 / 0.13);
+  --v-card-2: rgb(255 255 255 / 0.14);
+  --v-hover: rgb(255 255 255 / 0.15);
+  --v-soft: rgb(255 255 255 / 0.2);
+  --v-line: rgb(255 255 255 / 0.55);
+  --v-edge-2: rgb(255 255 255 / 0.4);
+  --v-key: #fff;
+  --v-cool: rgb(255 255 255 / 0.5);
+}
+.v-card.is-hot select option {
+  background: #1b1c1f;
+  color: #fff;
+}
+/* what is seen instead of read (a ring, steps, bars, days) is white on it, so that it stands out in every colour */
+.v-card.is-hot :is(.v-ring, .v-steps, .v-line, .v-dots, .v-bars, .v-squares) {
+  --v-fill: #fff;
+  --v-fill-2: rgb(255 255 255 / 0.86);
+  --v-run: #fff;
+  --v-rise: #fff;
+}
+/* one that is warm: a breath of the colour in a corner */
+.v-card.is-warm {
+  background:
+    linear-gradient(var(--v-sheen), transparent 72px),
+    radial-gradient(
+      130% 120% at 100% 100%,
+      color-mix(in srgb, var(--v-deep) 58%, transparent),
+      transparent 72%
+    ),
+    color-mix(in srgb, var(--v-card) var(--v-through), transparent);
+}
+[data-base='white'] .v-card.is-warm {
+  background:
+    radial-gradient(
+      130% 120% at 100% 100%,
+      color-mix(in srgb, var(--v-fill) 17%, transparent),
+      transparent 72%
+    ),
+    color-mix(in srgb, var(--v-card) var(--v-through), transparent);
+}
+/* ---- a box in a tone (29 December 2026: "only one box gets colored, improve these"). Which box has which is kit/look/tones; dress.js marks them. How
+   much colour is worn is the person's (the Look): one box, some (the dark tones alone), many */
+/* the one editor's names for its inks (kit/notes/notes.css), read again on the box it stands in */
+[data-tone],
+.v-card.is-hot {
+  --note-ink: var(--v-ink);
+  --note-ink-2: var(--v-ink-2);
+  --note-ink-3: var(--v-ink-3);
+  --note-line: var(--v-edge-2);
+  --note-raised: var(--v-card-2);
+  --note-sunken: var(--v-well);
+  --note-accent: var(--v-text);
+}
+/* the colour's dark warmth, and the colour that goes beside it */
+:is([data-much='some'], [data-much='many']) [data-tone='ember']:not(.is-hot) {
+  border-color: color-mix(in srgb, var(--v-fill) 30%, var(--v-edge));
+  background: linear-gradient(118deg, var(--v-ember-1), var(--v-ember-2) 78%);
+  color: var(--v-ink);
+}
+:is([data-much='some'], [data-much='many']) [data-tone='dusk']:not(.is-hot) {
+  border-color: color-mix(in srgb, var(--v-dusk-1) 55%, var(--v-edge-2));
+  background: linear-gradient(118deg, var(--v-dusk-1), var(--v-dusk-2) 82%);
+  color: var(--v-ink);
+}
+[data-base='black']:is([data-much='some'], [data-much='many'])
+  :is([data-tone='ember'], [data-tone='dusk']):not(.is-hot) {
+  --v-ink: #fff;
+  --v-ink-2: rgb(255 255 255 / 0.86);
+  --v-ink-3: rgb(255 255 255 / 0.76);
+  --v-text: color-mix(in srgb, var(--v-fill-2) 72%, #fff);
+  --v-track: rgb(255 255 255 / 0.2);
+  --v-edge: rgb(255 255 255 / 0.17);
+  --v-edge-2: rgb(255 255 255 / 0.32);
+  --v-cool: rgb(255 255 255 / 0.46);
+  --v-glass: rgb(0 0 0 / 0.2);
+  --v-well: rgb(0 0 0 / 0.26);
+  --v-card-2: rgb(255 255 255 / 0.12);
+  --v-hover: rgb(255 255 255 / 0.12);
+  --v-soft: rgb(255 255 255 / 0.13);
+  --v-good: #8ae6b5;
+  --v-warn: #ffd588;
+  --v-bad: #ffa79d;
+}
+[data-base='white']:is([data-much='some'], [data-much='many'])
+  :is([data-tone='ember'], [data-tone='dusk']):not(.is-hot) {
+  --v-ink-2: #35342f;
+  --v-ink-3: #4c4a43;
+  --v-text: color-mix(in srgb, var(--v-key) 86%, #000);
+  --v-glass: rgb(255 255 255 / 0.5);
+  --v-well: rgb(255 255 255 / 0.62);
+  --v-card-2: rgb(255 255 255 / 0.66);
+  --v-track: rgb(24 22 16 / 0.15);
+  --v-good: #0f5a32;
+  --v-warn: #664300;
+  --v-bad: #981a13;
+}
+/* the other theme, whole: light in Black, dark in White (its names are tokens.css') */
+[data-much='many'] [data-tone='paper']:not(.is-hot) {
+  border-color: transparent;
+  background: linear-gradient(160deg, var(--v-paper-1), var(--v-paper-2));
+  color: var(--v-ink);
+  --v-glass: color-mix(in srgb, var(--v-ink) 6%, transparent);
+  --v-well: color-mix(in srgb, var(--v-ink) 7%, transparent);
+  --v-card-2: color-mix(in srgb, var(--v-ink) 9%, transparent);
+  /* what is written on its ink (the pill chosen) */
+  --v-ground: var(--v-paper-1);
+}
+[data-base='black'][data-much='many'] [data-tone='paper']:not(.is-hot) {
+  --v-ink-2: #35342f;
+  --v-ink-3: #4c4a43;
+}
+[data-base='white'][data-much='many'] [data-tone='paper']:not(.is-hot) {
+  --v-ink-2: rgb(255 255 255 / 0.86);
+  --v-ink-3: rgb(255 255 255 / 0.76);
+}
+/* the colour itself: everything on it is written in its own dark (or white) */
+[data-much='many'] [data-tone='sun']:not(.is-hot) {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--v-fill), var(--v-press-2));
+  color: var(--v-on);
+  --v-sun: var(--v-press-2);
+  --v-ink: var(--v-on);
+  --v-ink-2: var(--v-on);
+  --v-ink-3: var(--v-on);
+  --v-text: var(--v-on);
+  --v-key: var(--v-on);
+  --v-good: var(--v-on);
+  --v-warn: var(--v-on);
+  --v-bad: var(--v-on);
+  --v-track: color-mix(in srgb, var(--v-on) 20%, transparent);
+  --v-cool: color-mix(in srgb, var(--v-on) 44%, transparent);
+  --v-edge: color-mix(in srgb, var(--v-on) 24%, transparent);
+  --v-edge-2: color-mix(in srgb, var(--v-on) 42%, transparent);
+  --v-line: color-mix(in srgb, var(--v-on) 50%, transparent);
+  --v-glass: color-mix(in srgb, var(--v-on) 8%, transparent);
+  --v-well: color-mix(in srgb, var(--v-on) 11%, transparent);
+  --v-card-2: color-mix(in srgb, var(--v-on) 12%, transparent);
+  --v-hover: color-mix(in srgb, var(--v-on) 12%, transparent);
+  --v-soft: color-mix(in srgb, var(--v-on) 13%, transparent);
+  --v-solid: var(--v-press-2);
+}
+/* what is filled on it (a ring, a bar, a tick, a glass, the button that matters) is in that dark, and what is written on those in the colour */
+[data-much='many'] [data-tone='sun']:not(.is-hot) > * {
+  --v-fill: var(--v-ink);
+  --v-fill-2: var(--v-ink);
+  --v-press-2: var(--v-ink);
+  --v-run: var(--v-ink);
+  --v-rise: var(--v-ink);
+  --v-on: var(--v-sun);
+  --v-key-on: var(--v-sun);
+  --v-ground: var(--v-sun);
+}
+/* the head of a card that names an app: the app's own logo in place of a line mark (dress.js) */
+.v-mark[data-logo] {
+  background: var(--logo) center / cover no-repeat;
+}
+.v-mark[data-logo] > * {
+  visibility: hidden;
+}
+
+/* a card that is pressed whole */
+.v-card.is-door {
+  /* a target for the thumb, but its words stay where they are laid (in-select.js puts a small target's in its middle) */
+  align-items: stretch;
+  justify-content: flex-start;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color var(--v-quick) linear;
+}
+.v-card.is-door:hover {
+  border-color: var(--v-edge-2);
+}
+
+/* its head: a mark, its name, and one quiet word at the end */
+.v-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  margin: 0 0 12px;
+}
+.v-head h2,
+.v-head h3 {
+  margin: 0;
+}
+.v-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--v-r3);
+  background: var(--v-soft);
+  color: var(--v-text);
+}
+.v-mark svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.is-hot .v-mark {
+  background: rgb(255 255 255 / 0.18);
+}
+.v-cap,
+.v-meta {
+  font-family: var(--v-mono);
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.v-cap {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--v-ink);
+}
+.v-cap.is-quiet {
+  color: var(--v-ink-3);
+}
+.v-meta {
+  font-weight: 400;
+  color: var(--v-ink-3);
+}
+.v-head > .v-meta:last-child,
+.v-end {
+  margin-inline-start: auto;
+}
+.v-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* on a phone they go on in a second line, never past the page's side */
+@media (max-width: 700px) {
+  .v-acts {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .v-acts > :is(select, input) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .v-head:has(> .v-acts) {
+    flex-wrap: wrap;
+  }
+}
+
+/* ------------------------------------------------------------------ an empty page, as it will be (ghost.js) */
+.v-ghost {
+  position: absolute;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: var(--v-r);
+  pointer-events: none;
+  animation: v-ghost 0.5s var(--v-ease);
+}
+.v-ghost img {
+  display: block;
+  width: 100%;
+  opacity: 0.4;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent 98%);
+  mask-image: linear-gradient(#000 45%, transparent 98%);
+}
+[data-base='white'] .v-ghost img {
+  opacity: 0.5;
+}
+.v-ghost span {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  translate: -50%;
+  padding: 7px 15px;
+  border: 1px solid var(--v-edge-2);
+  border-radius: 999px;
+  background: var(--v-solid);
+  color: var(--v-ink-2);
+  font: 400 12px/1.3 var(--v-mono);
+}
+@keyframes v-ghost {
+  from {
+    opacity: 0;
+  }
+}
+@media print {
+  .v-ghost {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ figures and titles */
+.v-num {
+  font-family: var(--v-display);
+  font-weight: 700;
+  line-height: 0.88;
+  letter-spacing: -0.005em;
+  font-variant-numeric: lining-nums;
+  color: var(--v-ink);
+  font-size: 44px;
+}
+.v-num.is-1 {
+  font-size: 96px;
+}
+.v-num.is-2 {
+  font-size: 64px;
+}
+.v-num.is-4 {
+  font-size: 30px;
+}
+.v-num.is-5 {
+  font-size: 22px;
+  line-height: 1;
+}
+/* what a page says first, in words: what is next, what is left, what this day is; two lines of it, as large as they fit */
+.v-big {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--v-display);
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.v-big.is-large {
+  font-size: 60px;
+}
+.v-big.is-middle {
+  font-size: 36px;
+  -webkit-line-clamp: 3;
+}
+.v-big.is-small {
+  font-size: 29px;
+  line-height: 1.02;
+  -webkit-line-clamp: 3;
+}
+.v-big:dir(rtl) {
+  line-height: 1.25;
+}
+.v-num > small,
+.v-unit {
+  font-family: var(--v-display);
+  font-weight: 600;
+  font-size: max(12px, 0.46em);
+  letter-spacing: 0;
+  color: var(--v-ink-3);
+}
+.v-num.is-hue,
+.v-hue {
+  color: var(--v-text);
+}
+.v-title {
+  margin: 0;
+  font-family: var(--v-display);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 0.002em;
+  color: var(--v-ink);
+}
+.v-title.is-2 {
+  font-size: 26px;
+}
+.v-title.is-3 {
+  font-size: 21px;
+  line-height: 1.1;
+}
+.v-say {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--v-ink-2);
+}
+
+/* ------------------------------------------------------------------ what is seen, not read */
+/* a bar in steps */
+.v-steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  height: 8px;
+}
+.v-steps > i {
+  border-radius: 3px;
+  background: var(--v-track);
+}
+.v-steps > i.is-on {
+  background: var(--v-fill);
+}
+.v-steps > i.is-on:nth-last-child(-n + 4) {
+  background: color-mix(in srgb, var(--v-fill) 55%, var(--v-fill-2));
+}
+/* …each of them pressed to say how much */
+.v-steps.is-pressed {
+  height: 24px;
+}
+.v-steps.is-pressed > button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.v-steps.is-pressed > button::before {
+  content: '';
+  position: absolute;
+  inset: 7px 0;
+  border-radius: 4px;
+  background: var(--v-track);
+  transition: background-color var(--v-quick) linear;
+}
+.v-steps.is-pressed > button:hover::before {
+  background: color-mix(in srgb, var(--v-fill) 45%, var(--v-track));
+}
+.v-steps.is-pressed > button.is-on::before {
+  background: var(--v-fill);
+}
+/* a plain line that fills: --at from 0 to 100% */
+.v-line {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--v-track);
+  overflow: hidden;
+}
+.v-line::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--at, 0%);
+  border-radius: inherit;
+  background: var(--v-run);
+  transition: width var(--v-move) var(--v-ease);
+}
+/* a ring: --at from 0 to 100, its figure in the middle */
+.v-ring {
+  --size: 92px;
+  --thick: 9px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  flex: none;
+}
+.v-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    var(--v-fill),
+    var(--v-fill-2) calc(var(--at, 0) * 1%),
+    var(--v-track) 0
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--thick)),
+    #000 calc(100% - var(--thick) + 0.6px)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--thick)),
+    #000 calc(100% - var(--thick) + 0.6px)
+  );
+}
+.v-ring > * {
+  position: relative;
+  text-align: center;
+}
+/* standing bars: --at each, today's in the colour */
+.v-bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+  height: 92px;
+}
+.v-bars > * {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+.v-bars i {
+  display: block;
+  width: 100%;
+  height: var(--at, 0%);
+  min-height: 3px;
+  border-radius: 5px;
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--v-cool) 72%, transparent),
+    var(--v-cool)
+  );
+}
+.v-bars .is-on i {
+  background: var(--v-rise);
+}
+.v-bars > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.v-bars > button:hover i {
+  filter: brightness(1.15);
+}
+/* a goal: a line across at its height, over the names under the bars */
+.v-bars {
+  position: relative;
+}
+.v-bars > .v-bars-mark {
+  position: absolute;
+  inset: auto 0 18px;
+  height: calc((100% - 18px) * var(--n, 1));
+  pointer-events: none;
+}
+.v-bars > .v-bars-mark::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 var(--at);
+  border-top: 1px dashed var(--v-ink-3);
+}
+.v-bars small {
+  font-family: var(--v-mono);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--v-ink-3);
+}
+.v-bars .is-on small {
+  color: var(--v-ink);
+}
+/* a week in dots */
+.v-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.v-dots > i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--v-track);
+}
+.v-dots > i.is-on {
+  background: var(--v-fill);
+}
+.v-dots > i.is-part {
+  background: linear-gradient(90deg, var(--v-fill) 50%, var(--v-track) 50%);
+}
+.v-dots > i.is-now {
+  box-shadow:
+    0 0 0 2px var(--v-card),
+    0 0 0 3.5px var(--v-ink-3);
+}
+/* days in squares: how full, --at from 0 to 1 */
+.v-squares {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.v-squares > * {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  border: 0;
+  padding: 0;
+  background: color-mix(in srgb, var(--v-fill) calc(var(--at, 0) * 100%), var(--v-track));
+}
+.v-squares > .is-off {
+  background: color-mix(in srgb, var(--v-track) 45%, transparent);
+}
+.v-squares > button {
+  cursor: pointer;
+}
+.v-squares > .is-now {
+  outline: 2px solid var(--v-ink);
+  outline-offset: -1px;
+}
+
+/* a wheel: one shape out of several values (pieces.tsx, Wheel) */
+.v-wheel {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  font: 500 12px/1 var(--v-mono);
+  fill: var(--v-ink-2);
+}
+.v-wheel-web {
+  fill: none;
+  stroke: var(--v-edge-2);
+  stroke-width: 1;
+}
+.v-wheel-shape {
+  fill: color-mix(in srgb, var(--v-fill) 46%, transparent);
+  stroke: var(--v-fill);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.v-wheel-low {
+  stroke: var(--v-fill-2);
+  stroke-width: 2;
+}
+.v-wheel-dot {
+  fill: var(--v-ink);
+}
+.v-wheel-val {
+  fill: var(--v-text);
+}
+/* a small line over time */
+.v-spark {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.v-spark-line {
+  fill: none;
+  stroke: var(--v-fill);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.v-spark-area {
+  fill: color-mix(in srgb, var(--v-fill) 16%, transparent);
+}
+
+/* ------------------------------------------------------------------ rows and ticks */
+.v-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.v-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 4px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--v-edge) 70%, transparent);
+  color: var(--v-ink);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.v-row:last-child {
+  border-bottom: 0;
+}
+.v-row > .v-grow,
+.v-grow {
+  flex: 1;
+  min-width: 0;
+}
+.v-row small {
+  display: block;
+  font-size: 12px;
+  color: var(--v-ink-3);
+}
+.v-row.is-done .v-grow {
+  color: var(--v-ink-3);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.v-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--v-edge-2);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--v-on);
+  cursor: pointer;
+  transition:
+    border-color var(--v-quick) linear,
+    background-color var(--v-quick) linear;
+}
+.v-tick:hover {
+  border-color: var(--v-fill);
+}
+.v-tick svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+.v-tick[aria-checked='true'],
+.v-tick[aria-pressed='true'],
+.v-tick.is-on {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--v-fill), var(--v-fill-2));
+}
+:is(.v-tick[aria-checked='true'], .v-tick[aria-pressed='true'], .v-tick.is-on) svg {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------ what is pressed */
+.v-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 15px;
+  border: 1px solid var(--v-edge);
+  border-radius: 999px;
+  background: var(--v-card-2);
+  color: var(--v-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--v-quick) linear,
+    background-color var(--v-quick) linear;
+}
+.v-btn:hover {
+  border-color: var(--v-edge-2);
+}
+.v-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.v-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.v-btn.is-main {
+  border-color: transparent;
+  /* its far end is as light as its words can be read on */
+  background: linear-gradient(90deg, var(--v-fill), var(--v-press-2));
+  color: var(--v-on);
+  font-weight: 600;
+  box-shadow: 0 3px 18px -4px color-mix(in srgb, var(--v-fill) 70%, transparent);
+}
+.v-btn.is-main:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--v-fill) 94%, #fff), var(--v-press-2));
+}
+.v-btn.is-bare {
+  border-color: transparent;
+  background: transparent;
+  color: var(--v-ink-2);
+}
+.v-btn.is-bare:hover {
+  background: var(--v-card-2);
+  color: var(--v-ink);
+}
+.v-btn.is-on,
+.v-btn[aria-pressed='true'] {
+  border-color: var(--v-line);
+  background: var(--v-soft);
+  color: var(--v-ink);
+}
+.v-btn.is-small {
+  min-height: 28px;
+  padding: 3px 11px;
+  font-size: 12px;
+}
+.v-btn.is-round {
+  width: 34px;
+  min-width: 34px;
+  padding: 0;
+}
+.v-btn.is-round.is-small {
+  width: 28px;
+  min-width: 28px;
+  min-height: 28px;
+}
+.is-hot .v-btn:not(.is-main) {
+  background: rgb(255 255 255 / 0.13);
+}
+/* the press that matters on the card that matters: white, its words in the card's own depth */
+.v-card.is-hot .v-btn.is-main {
+  background: #fff;
+  color: var(--v-deep);
+  box-shadow: none;
+}
+.v-card.is-hot .v-btn.is-main:hover {
+  background: rgb(255 255 255 / 0.9);
+}
+@media (pointer: coarse) {
+  /* a place for a thumb, and the tick in the middle of it as it is */
+  .v-tick {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin: -10px;
+    border-color: transparent !important;
+    background: none !important;
+  }
+  .v-tick::before {
+    content: '';
+    position: absolute;
+    inset: 10px;
+    border: 2px solid var(--v-edge-2);
+    border-radius: 50%;
+  }
+  :is(.v-tick[aria-checked='true'], .v-tick[aria-pressed='true'], .v-tick.is-on)::before {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--v-fill), var(--v-fill-2));
+  }
+  .v-tick > svg {
+    position: relative;
+  }
+  /* a row's name with its words under it, also where a family makes its links a finger high */
+  .v-row > a.v-grow:has(> small) {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+  }
+  /* a year of days, twelve weeks of bars: one drawing, each of its parts as wide as the drawing gives it, whatever floor a family has */
+  :is(.v-bars, .v-squares, .v-dots) button {
+    min-width: 0 !important;
+    min-height: 0 !important;
+  }
+  .v-steps.is-pressed {
+    height: 44px;
+  }
+  .v-steps.is-pressed > button::before {
+    inset: 17px 0;
+  }
+  .v-btn,
+  .v-btn.is-small {
+    min-height: 44px;
+  }
+  .v-btn.is-round,
+  .v-btn.is-round.is-small {
+    width: 44px;
+    min-width: 44px;
+  }
+}
+
+/* a choice of one among a few: a page's own places, a span of days */
+.v-pills {
+  /* it holds what is said in it to a reader alone, also while it moves sideways */
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--v-edge);
+  border-radius: 999px;
+  background: var(--v-well);
+}
+.v-pills > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--v-ink-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.v-pills > *:hover {
+  color: var(--v-ink);
+}
+.v-pills
+  > :is(
+    .is-on,
+    [aria-selected='true'],
+    [aria-pressed='true'],
+    [aria-checked='true'],
+    [aria-current='page']
+  ) {
+  background: var(--v-ink);
+  color: var(--v-ground);
+}
+.v-card.is-hot
+  .v-pills
+  > :is(
+    .is-on,
+    [aria-selected='true'],
+    [aria-pressed='true'],
+    [aria-checked='true'],
+    [aria-current='page']
+  ) {
+  background: #fff;
+  color: var(--v-deep);
+}
+
+/* on a phone a row of choices wider than it goes on in a second line, never the page sideways */
+@media (max-width: 760px) {
+  .v-pills {
+    flex-wrap: wrap;
+    max-width: 100%;
+    border-radius: 22px;
+  }
+}
+
+/* ------------------------------------------------------------------ a box to tick, a choice of one */
+/* the browser's own, drawn in the look: 18 px, whatever place there is to press it in. It has no weight, so an app that draws its own wins; Tool
+   draws them round, as to-dos (its shared/ticks.css); a switch, a form in a PDF and a sheet's paper keep theirs */
+:where(
+  html:not([data-select-family='tool'])
+    input:is([type='checkbox'], [type='radio']):not(
+      [role='switch'],
+      .switch input,
+      .s-switch input,
+      .set-choice input,
+      .cs-check input,
+      .session-check input,
+      .ch-box,
+      main.paper input
+    )
+) {
+  appearance: none;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  min-width: 20px;
+  min-height: 20px;
+  margin: 0;
+  border: 0;
+  background: none;
+  vertical-align: -5px;
+  cursor: pointer;
+}
+:where(
+  html:not([data-select-family='tool'])
+    input:is([type='checkbox'], [type='radio']):not(
+      [role='switch'],
+      .switch input,
+      .s-switch input,
+      .set-choice input,
+      .cs-check input,
+      .session-check input,
+      .ch-box,
+      main.paper input
+    )
+)::before {
+  /* in its middle, whatever the floor makes of the box (in-select.js gives a small one room) */
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--v-edge-2);
+  border-radius: 5.5px;
+  background: var(--v-well);
+  content: '';
+}
+:where(
+  html:not([data-select-family='tool'])
+    input:is([type='checkbox'], [type='radio']):not(
+      [role='switch'],
+      .switch input,
+      .s-switch input,
+      .set-choice input,
+      .cs-check input,
+      .session-check input,
+      .ch-box,
+      main.paper input
+    )
+)::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 10px;
+  height: 10px;
+  background: var(--v-on);
+  clip-path: polygon(14% 44%, 0 60%, 38% 96%, 100% 18%, 84% 4%, 36% 66%);
+  opacity: 0;
+  content: '';
+}
+:where(
+  html:not([data-select-family='tool'])
+    input:is([type='checkbox'], [type='radio']):not(
+      [role='switch'],
+      .switch input,
+      .s-switch input,
+      .set-choice input,
+      .cs-check input,
+      .session-check input,
+      .ch-box,
+      main.paper input
+    ):hover
+)::before {
+  border-color: var(--v-ink-3);
+}
+:where(
+  html:not([data-select-family='tool'])
+    input:is([type='checkbox'], [type='radio']):not(
+      [role='switch'],
+      .switch input,
+      .s-switch input,
+      .set-choice input,
+      .cs-check input,
+      .session-check input,
+      .ch-box,
+      main.paper input
+    ):is(:checked, :indeterminate[type='checkbox'])
+)::before {
+  border-color: var(--v-fill);
+  background: var(--v-fill);
+}
+:where(
+  html:not([data-select-family='tool'])
+    input:is([type='checkbox'], [type='radio']):not(
+      [role='switch'],
+      .switch input,
+      .s-switch input,
+      .set-choice input,
+      .cs-check input,
+      .session-check input,
+      .ch-box,
+      main.paper input
+    ):is(:checked, :indeterminate[type='checkbox'])
+)::after {
+  opacity: 1;
+}
+/* some of them, not all */
+:where(
+  html:not([data-select-family='tool'])
+    input:is([type='checkbox'], [type='radio']):not(
+      [role='switch'],
+      .switch input,
+      .s-switch input,
+      .set-choice input,
+      .cs-check input,
+      .session-check input,
+      .ch-box,
+      main.paper input
+    ):indeterminate[type='checkbox']
+)::after {
+  clip-path: inset(40% 0);
+}
+/* one of a few */
+:where(
+  html:not([data-select-family='tool'])
+    input:is([type='checkbox'], [type='radio']):not(
+      [role='switch'],
+      .switch input,
+      .s-switch input,
+      .set-choice input,
+      .cs-check input,
+      .session-check input,
+      .ch-box,
+      main.paper input
+    )[type='radio']
+)::before {
+  border-radius: 50%;
+}
+:where(
+  html:not([data-select-family='tool'])
+    input:is([type='checkbox'], [type='radio']):not(
+      [role='switch'],
+      .switch input,
+      .s-switch input,
+      .set-choice input,
+      .cs-check input,
+      .session-check input,
+      .ch-box,
+      main.paper input
+    )[type='radio']
+)::after {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  clip-path: none;
+}
+:where(
+  html:not([data-select-family='tool'])
+    input:is([type='checkbox'], [type='radio']):not(
+      [role='switch'],
+      .switch input,
+      .s-switch input,
+      .set-choice input,
+      .cs-check input,
+      .session-check input,
+      .ch-box,
+      main.paper input
+    ):disabled
+) {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (forced-colors: active) {
+  :where(
+    html:not([data-select-family='tool'])
+      input:is([type='checkbox'], [type='radio']):not(
+        [role='switch'],
+        .switch input,
+        .s-switch input,
+        .set-choice input,
+        .cs-check input,
+        .session-check input,
+        .ch-box,
+        main.paper input
+      )
+  ) {
+    appearance: auto;
+  }
+}
+
+/* ------------------------------------------------------------------ a slider */
+/* <input type="range" class="v-range" style="--at: 40%">: the rail filled up to --at, a round thumb */
+.v-range {
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  border-radius: 3px;
+  background:
+    var(--v-run) 0 50% / var(--at, 50%) 6px no-repeat,
+    linear-gradient(var(--v-track), var(--v-track)) 0 50% / 100% 6px no-repeat;
+  cursor: pointer;
+}
+.v-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--v-solid);
+  border-radius: 50%;
+  background: var(--v-fill);
+}
+.v-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--v-solid);
+  border-radius: 50%;
+  background: var(--v-fill);
+}
+
+/* ------------------------------------------------------------------ what is written in */
+.v-field {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid var(--v-edge);
+  border-radius: var(--v-r2);
+  background: var(--v-well);
+  color: var(--v-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  transition: border-color var(--v-quick) linear;
+}
+.v-field::placeholder {
+  color: var(--v-ink-3);
+}
+.v-field:hover {
+  border-color: var(--v-edge-2);
+}
+.v-field:focus {
+  border-color: var(--v-fill);
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--v-soft);
+}
+textarea.v-field {
+  display: block;
+  resize: vertical;
+}
+.is-hot .v-field {
+  background: rgb(0 0 0 / 0.24);
+}
+
+/* ------------------------------------------------------------------ a page of its own */
+@media (max-width: 1240px) {
+  .v-board {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .v-board > :is(.v-1, .v-2) {
+    grid-column: span 2;
+  }
+  .v-board > :is(.v-3, .v-4) {
+    grid-column: span 3;
+  }
+  .v-board > :is(.v-5, .v-6, .v-7, .v-8, .v-9, .v-10) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --v-gap: 10px;
+    --v-in: 14px;
+    --v-page: 10px;
+    --v-r: 16px;
+  }
+  .v-board,
+  .v-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .v-board > * {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+  }
+  .v-pane {
+    overflow: visible;
+  }
+  .v-num.is-1 {
+    font-size: 72px;
+  }
+  .v-num.is-2 {
+    font-size: 54px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class^='v-'],
+  [class*=' v-'],
+  .v-line::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .v-card,
+  .v-btn,
+  .v-field,
+  .v-pills {
+    border: 1px solid CanvasText;
+  }
+}
+/* on paper: the page itself is White while it is printed (in-select.js), and the first card a plain one, its light letters dark */
+/*
+ * Select's window on a Mac (mac.js says so): its three buttons stand at the top left, over the bar of pages. That bar begins under them, the top one
+ * beside them, and nothing is kept free at the right. Over the whole screen they are gone, and so is their room.
+ */
+.mac-lights .rail {
+  padding-top: 54px;
+  border-right-color: transparent;
+  background:
+    linear-gradient(var(--v-edge), var(--v-edge)) 100% 54px / 1px 100% no-repeat border-box,
+    linear-gradient(
+        color-mix(in srgb, var(--v-ground) 74%, transparent),
+        color-mix(in srgb, var(--v-ground) 74%, transparent)
+      )
+      0 54px / 100% 100% no-repeat border-box;
+}
+.mac-lights .rail::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 52px;
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+.on-mac.in-v2-window .bar {
+  padding-right: var(--v-page);
+}
+.on-mac.in-v2-window .pbar {
+  padding-right: 4px;
+}
+.on-mac.mac-lights.in-v2-window .bar {
+  padding-left: calc(var(--v-page) + 12px);
+}
+.on-mac.mac-lights.in-v2-window .pbar {
+  padding-left: 84px;
+}
+
+@media print {
+  /* a chart is drawn on paper too, whatever the printer's own choice about grounds */
+  .v-card,
+  :is(.v-ring, .v-steps, .v-line, .v-dots, .v-bars, .v-squares),
+  :is(.v-ring, .v-steps, .v-line, .v-dots, .v-bars, .v-squares) * {
+    print-color-adjust: exact;
+  }
+  .v-card.is-hot :is(.v-ring, .v-steps, .v-line, .v-dots, .v-bars, .v-squares) {
+    --v-fill: #3a3a3e;
+    --v-fill-2: #55565c;
+    --v-run: #3a3a3e;
+    --v-rise: #3a3a3e;
+    --v-cool: #a5a6ac;
+  }
+  .v-card.v-card {
+    border-color: #999;
+    background: #fff;
+    color: #000;
+    break-inside: avoid;
+    --v-ink: #000;
+    --v-ink-2: #2c2c30;
+    --v-ink-3: #55565c;
+    --v-text: #000;
+    --v-edge: #b9b9bd;
+    --v-edge-2: #8d8e94;
+    --v-track: #d9d9dc;
+    --v-well: #fff;
+    --v-card-2: #f3f3f4;
+  }
+}
