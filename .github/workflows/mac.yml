@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       tag: { description: The release it is for, default: v4.1.1 }
-      upto: { description: How far to go, type: choice, options: [app, file, publish], default: app }
+      upto: { description: How far to go, type: choice, options: [app, file, publish, page], default: app }
+      # page: the file that was made and tried last (in the draft mac-try) put on the release, nothing made anew
       first: { description: The Mac it is made on, type: choice, options: [macos-15-intel, macos-26-intel, macos-26, macos-15], default: macos-15-intel }
       second: { description: The Mac that opens the finished file, type: choice, options: [macos-26, macos-15, macos-15-intel, macos-26-intel], default: macos-26 }
 permissions:
@@ -14,6 +15,7 @@ env:
   GH_TOKEN: ${{ github.token }}
 jobs:
   make:
+    if: inputs.upto != 'page'
     runs-on: ${{ inputs.first }}
     timeout-minutes: 50
     steps:
@@ -64,7 +66,7 @@ jobs:
         with: { name: seen-second, path: seen, retention-days: 3 }
   publish:
     needs: [make, other]
-    if: inputs.upto == 'publish'
+    if: ${{ always() && (inputs.upto == 'page' || (inputs.upto == 'publish' && needs.make.result == 'success' && needs.other.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

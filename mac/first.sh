@@ -16,12 +16,15 @@ mark "$APP"
 codesign --verify --deep --strict "$APP" && echo "its seal holds after the copy"
 spctl --assess --type execute -vv "$APP" 2>&1 | head -4
 ask -e 'tell application "Finder" to close every window'
-( lim 40 open "$APP" ) >/dev/null 2>&1 &
-sleep 12; see 2-not-opened
+( lim 400 open "$APP" ) >/dev/null 2>&1 &
+# first it is verified, with a bar that runs; then the question, which has buttons with words
+v=$SECONDS; for i in $(seq 1 150); do sleep 2; [ "$i" = 3 ] && see 2-verifying; B=$(lim 15 osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to get name of every button of window 1' 2>/dev/null); case "$B" in *Done*|*OK*|*Trash*|*Bin*|*Cancel*) break;; esac; done
+echo "verified for $((SECONDS-v)) s, then asked"; sleep 1; see 2-not-opened
 echo "on the screen: $(ask -e 'tell application "System Events" to get {name, description} of every window of (every process whose name contains "CoreServicesUIAgent")')"
 echo "its buttons: $(ask -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to get name of every button of window 1')"
 ask -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Done" of window 1'; sleep 3
 lim 15 open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"; sleep 8; see 3-settings
+echo "in Settings: $(lim 25 osascript -e 'tell application "System Events" to tell process "System Settings" to get value of every static text of every group of scroll area 1 of group 1 of group 2 of splitter group 1 of group 1 of window 1' 2>&1 | tr ',' '\n' | grep -iE "blocked|Select" | head -3)"
 ask -e 'tell application "System Events" to key code 119'; sleep 2; see 3-settings-end
 ask -e 'tell application "System Settings" to quit'
 pkill -9 -f "Select V4.app/Contents/MacOS" 2>/dev/null; sleep 1
