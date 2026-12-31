@@ -168,6 +168,17 @@ async function onScreen() {
       const got = await app.evaluate(({ clipboard }) => clipboard.readText());
       say(got.trim() === 'Tea at five', `window: ⌘A and ⌘C by ${by}: "${got.trim().slice(0, 40)}"`);
     }
+    /* the log line, by its keys, from another program */
+    if (MAC) {
+      const small = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((b) => b.isVisible() && b.getBounds().width === 640).length);
+      try { execFileSync('osascript', ['-e', 'tell application "Finder" to activate', '-e', 'delay 0.6', '-e', 'tell application "System Events" to key code 49 using {shift down, command down}'], { timeout: 12_000, stdio: 'pipe' }); } catch (e) { console.log(`     the keys could not be pressed: ${String(e).split('\n')[0]}`); }
+      let up = 0; for (let i = 0; i < 25 && !up; i++) { await wait(200); up = await small(); }
+      await wait(1800); screenShot('screen-log-line');
+      say(up === 1, 'window: ⇧⌘Space opens the log line over the Finder');
+      const line = app.windows().find((w) => w.url().includes('#/capture'));
+      if (line) { await line.locator('input, textarea').first().waitFor({ timeout: 8000 }).catch(() => {}); await line.keyboard.type('Water the plants tomorrow'); await line.keyboard.press('Escape'); await wait(700); say((await small()) === 0, 'window: Esc puts it away'); }
+      await app.evaluate(({ app: a }) => a.emit('activate', {}, false)); await wait(700);
+    }
     /* the red button puts it away, the Dock brings it back */
     await win('close'); await wait(900);
     say(!(await win()).visible && (await answers(port)), 'window: closed, it waits with its reminders');
@@ -183,11 +194,25 @@ async function onScreen() {
       await app.evaluate(({ app: a }) => a.emit('activate', {}, false)); await wait(1500);
       say(/mac-lights/.test((await corner()).cls), 'window: a window again, its buttons have their room again');
     }
-    /* a narrow window */
-    await app.evaluate(({ BrowserWindow }) => { const b = BrowserWindow.getAllWindows()[0]; b.unmaximize(); b.setBounds({ x: 40, y: 60, width: 480, height: 760 }); }); await wait(1800); screenShot('screen-narrow');
+    /* another program in front: its three buttons are still seen; in White too */
+    if (MAC) {
+      const front = () => { try { execFileSync('osascript', ['-e', 'tell application "Finder" to activate'], { timeout: 8000, stdio: 'pipe' }); } catch { /* as it is */ } };
+      front(); await wait(1200); screenShot('screen-behind');
+      await page.evaluate(() => localStorage.setItem('select.lamp', 'light')); await page.reload(); await page.locator('.bd-grid, .bd-hello, .bd-slot').first().waitFor({ timeout: 30_000 }); await wait(1800);
+      screenShot('screen-white-behind'); await app.evaluate(({ app: a, BrowserWindow }) => { a.focus({ steal: true }); BrowserWindow.getAllWindows()[0].focus(); }); await wait(1200); screenShot('screen-white');
+      await page.evaluate(() => localStorage.setItem('select.lamp', 'dark')); await page.reload(); await page.locator('.bd-grid, .bd-hello, .bd-slot').first().waitFor({ timeout: 30_000 }); await wait(900);
+    }
+    /* a narrow window: the phone's shape, all of it inside */
+    const tn = Date.now();
+    await app.evaluate(({ BrowserWindow }) => { const b = BrowserWindow.getAllWindows()[0]; if (b.isMaximized()) b.unmaximize(); b.setBounds({ x: 40, y: 60, width: 480, height: 700 }); });
+    let slim = {};
+    for (let i = 0; i < 50; i++) { slim = await page.evaluate(() => ({ w: innerWidth, phone: !!document.querySelector('.shell.is-phone'), bar: Math.round(document.querySelector('.pbar > *')?.getBoundingClientRect().x ?? -1) })); if (slim.w < 500 && slim.phone) break; await wait(100); }
+    say(slim.w <= 480 && slim.phone && (!MAC || slim.bar >= 80), `window: made narrow, it has the phone's shape after ${Date.now() - tn} ms (${JSON.stringify(slim)})`);
+    await wait(1200); screenShot('screen-narrow');
+    const tq = Date.now();
     const gone = new Promise((ok) => { app.process().once('exit', () => ok(true)); setTimeout(() => ok(false), 20_000); });
     app.evaluate(({ app: a }) => a.quit()).catch(() => {});
-    say(await gone, 'window: Quit closes all of it');
+    say(await gone, `window: Quit closes all of it, in ${((Date.now() - tq) / 1000).toFixed(1)} s`);
     say(await stopped(port), 'window: its server stopped');
   } catch (e) { say(false, `window: ${String(e?.message ?? e).split('\n').slice(0, 2).join(' ')}`); screenShot('window-stopped'); }
   await app.close().catch(() => {});

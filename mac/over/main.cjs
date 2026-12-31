@@ -31,6 +31,7 @@ const {
   globalShortcut,
   ipcMain,
   Menu,
+  nativeTheme,
   screen,
   session,
   shell,
@@ -319,6 +320,15 @@ if (!app.requestSingleInstanceLock() || QUIT) {
     placeTimer = setTimeout(keepPlace, 600);
   };
 
+  /* a Mac draws the window's three buttons, the menu under a right press and its questions dark or light: as Select is, not as the Mac is (its
+     buttons could hardly be seen on the black while another program was in front) */
+  const asLamp = (color) => {
+    if (!MAC) return;
+    const n = parseInt(color.slice(1), 16);
+    const light = ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+    nativeTheme.themeSource = light < 128 ? 'dark' : 'light';
+  };
+
   /** The guide's own address (scripts/serve.mjs), which Select's links open. */
   const isGuide = (url) => url.startsWith(`${HOME}guide.pdf`);
   /** And that of the page that says what is new (scripts/serve.mjs, /new/). */
@@ -333,6 +343,7 @@ if (!app.requestSingleInstanceLock() || QUIT) {
   function openWindow() {
     const place = CHECK ? null : readPlace();
     bar = CHECK ? NIGHT : readBar();
+    asLamp(bar.color);
     win = new BrowserWindow({
       width: place?.width ?? 1440,
       height: place?.height ?? 900,
@@ -646,6 +657,7 @@ if (!app.requestSingleInstanceLock() || QUIT) {
       /* (a Mac's three buttons have colours of their own) */
       if (!MAC) win.setTitleBarOverlay({ color: CLEAR, symbolColor: c.symbol, height: BAR });
       win.setBackgroundColor(c.color);
+      asLamp(c.color);
       bar = { color: c.color, symbol: c.symbol };
       keepPlaceSoon();
     } catch {
