@@ -28,7 +28,8 @@ for i in $(seq 1 60); do curl -fs -m 1 http://127.0.0.1:9700/__select >/dev/null
 curl -fs -m 2 http://127.0.0.1:9700/__select >/dev/null && echo "opened from Applications, its server answers after $i s" || { echo "it did not open"; see 4-stopped; exit 1; }
 sleep 7; see 4-open
 ls "$HOME/Library/Application Support/Select V4" | head -20
-osascript -e 'quit app "Select V4"'; for i in $(seq 1 30); do pgrep -f "Select V4.app/Contents/MacOS" >/dev/null || break; sleep 1; done
+q=$(python3 -c 'import time;print(time.time())'); osascript -e 'quit app "Select V4"'; for i in $(seq 1 120); do pgrep -f "Select V4.app/Contents/MacOS" >/dev/null || break; sleep .25; done
+python3 -c "import time;print('quitting took %.1f s' % (time.time()-$q))"
 pgrep -fl "Select V4.app/Contents" && { echo "it did not quit"; exit 1; }
 echo "asked to quit, it quits"
 grep ' ! ' "$HOME/Library/Application Support/Select V4/select.log" | head -5

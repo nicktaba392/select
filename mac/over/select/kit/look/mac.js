@@ -41,15 +41,20 @@
     rule('\\bCtrl\\b', '⌘'),
     rule('\\bAlt' + GAP + '(?=(?:[A-Z0-9←→↑↓]|Enter|Home|End|Up|Down|Left|Right)' + END + ')', '⌥'),
     rule('\\bAlt\\b(?= (?:and|with|held)\\b)', '⌥'),
+    rule('\\bShift' + GAP + '(?=(?:[↵⏎←→↑↓]|Enter)' + END + ')', '⇧'),
     rule('^F11$', '⌃⌘F'),
     rule('\\(F11\\)', '(⌃⌘F)'),
   ];
-  var HAS = /\b(?:Ctrl|Alt|F11)\b/;
+  var HAS = /\b(?:Ctrl|Alt|Shift|F11)\b/;
   /* a whole part at once: its words stand against each other there ("SearchCtrl K"), so no edges are asked for */
-  var MAY = /Ctrl|Alt|F11/;
+  var MAY = /Ctrl|Alt|Shift|F11/;
   var NAMES = ['title', 'aria-label', 'placeholder'];
   var NAMED = NAMES.map(function (a) {
-    return '[' + a + '*="Ctrl"],[' + a + '*="Alt"],[' + a + '*="F11"]';
+    return ['Ctrl', 'Alt', 'Shift', 'F11']
+      .map(function (k) {
+        return '[' + a + '*="' + k + '"]';
+      })
+      .join(',');
   }).join(',');
   /* where somebody writes, and what is not words at all */
   var WRITTEN =

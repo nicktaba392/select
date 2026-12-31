@@ -134,7 +134,7 @@ async function kept() {
 async function onScreen() {
   const port = 8342;
   const { app, page } = await open({ SELECT_CHECK_PORT: String(port) });
-  const win = (what) => app.evaluate(({ BrowserWindow }, w) => { const b = BrowserWindow.getAllWindows()[0]; return w === 'close' ? b.close() : w === 'full' ? b.setFullScreen(true) : w === 'unfull' ? b.setFullScreen(false) : { visible: b.isVisible(), full: b.isFullScreen(), bounds: b.getBounds(), title: b.getTitle() }; }, what);
+  const win = (what) => app.evaluate(({ BrowserWindow }, w) => { const b = BrowserWindow.getAllWindows().find((x) => !x.webContents.getURL().includes('#/capture')); return w === 'close' ? b.close() : w === 'full' ? b.setFullScreen(true) : w === 'unfull' ? b.setFullScreen(false) : { visible: b.isVisible(), full: b.isFullScreen(), bounds: b.getBounds(), title: b.getTitle() }; }, what);
   const corner = () => page.evaluate(() => { const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return [b.x, b.y, b.right, b.bottom].map(Math.round); }; const o = navigator.windowControlsOverlay; const t = o?.getTitlebarAreaRect?.(); return { cls: document.documentElement.className, shown: o?.visible, area: t && [t.x, t.y, t.width, t.height].map(Math.round), rail: r('.rail-btn'), bar: r('.bar > *'), end: r('.bar > :last-child'), w: innerWidth, h: innerHeight, pad: getComputedStyle(document.querySelector('.bar') ?? document.body).padding, said: document.querySelector('.bar-goto kbd')?.textContent }; });
   try {
     await wait(2500);
@@ -199,12 +199,12 @@ async function onScreen() {
       const front = () => { try { execFileSync('osascript', ['-e', 'tell application "Finder" to activate'], { timeout: 8000, stdio: 'pipe' }); } catch { /* as it is */ } };
       front(); await wait(1200); screenShot('screen-behind');
       await page.evaluate(() => localStorage.setItem('select.lamp', 'light')); await page.reload(); await page.locator('.bd-grid, .bd-hello, .bd-slot').first().waitFor({ timeout: 30_000 }); await wait(1800);
-      screenShot('screen-white-behind'); await app.evaluate(({ app: a, BrowserWindow }) => { a.focus({ steal: true }); BrowserWindow.getAllWindows()[0].focus(); }); await wait(1200); screenShot('screen-white');
+      screenShot('screen-white-behind'); await app.evaluate(({ app: a, BrowserWindow }) => { a.focus({ steal: true }); BrowserWindow.getAllWindows().find((x) => !x.webContents.getURL().includes('#/capture')).focus(); }); await wait(1200); screenShot('screen-white');
       await page.evaluate(() => localStorage.setItem('select.lamp', 'dark')); await page.reload(); await page.locator('.bd-grid, .bd-hello, .bd-slot').first().waitFor({ timeout: 30_000 }); await wait(900);
     }
     /* a narrow window: the phone's shape, all of it inside */
     const tn = Date.now();
-    await app.evaluate(({ BrowserWindow }) => { const b = BrowserWindow.getAllWindows()[0]; if (b.isMaximized()) b.unmaximize(); b.setBounds({ x: 40, y: 60, width: 480, height: 700 }); });
+    await app.evaluate(({ BrowserWindow }) => { const b = BrowserWindow.getAllWindows().find((x) => !x.webContents.getURL().includes('#/capture')); if (b.isMaximized()) b.unmaximize(); b.setBounds({ x: 40, y: 60, width: 480, height: 700 }); });
     let slim = {};
     for (let i = 0; i < 50; i++) { slim = await page.evaluate(() => ({ w: innerWidth, phone: !!document.querySelector('.shell.is-phone'), bar: Math.round(document.querySelector('.pbar > *')?.getBoundingClientRect().x ?? -1) })); if (slim.w < 500 && slim.phone) break; await wait(100); }
     say(slim.w <= 480 && slim.phone && (!MAC || slim.bar >= 80), `window: made narrow, it has the phone's shape after ${Date.now() - tn} ms (${JSON.stringify(slim)})`);
