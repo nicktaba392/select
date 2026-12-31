@@ -6,7 +6,8 @@ symlinks = {'Applications': '/Applications'}
 icon = os.environ['ICON']
 background = os.environ['BACK']
 icon_locations = {os.path.basename(app): (165, 158), 'Applications': (495, 158)}
-window_rect = ((240, 160), (660, 470))
+# (its title bar counts in the height; the picture goes on under the end of the window, so that nothing is cut on any Mac)
+window_rect = ((240, 160), (660, 500))
 default_view = 'icon-view'
 show_icon_preview = False
 show_status_bar = show_tab_view = show_toolbar = show_pathbar = show_sidebar = False
