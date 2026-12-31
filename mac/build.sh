@@ -21,6 +21,8 @@ if [ "$WHAT" = app ]; then
   say "Electron $ELECTRON for both kinds of Mac, as one"
   VERSION=$VERSION ELECTRON=$ELECTRON HERE="$HERE" node "$HERE/pack.mjs"
   rm -rf "$APP"; mv "out/Select V4-darwin-universal/Select V4.app" "$APP"
+  # whose work the window is (Electron, Chromium), with it
+  cp "out/Select V4-darwin-universal/"LICENSE* "$APP/Contents/Resources/"; ls "$APP/Contents/Resources" | grep LICENSE
   IN="$APP/Contents/Resources/app"
   rm -rf "$IN"; mv "Select V4/resources/app" "$IN"; rm -rf "Select V4"
   cp -R "$HERE/over/." "$IN/"
