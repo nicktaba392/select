@@ -12,5 +12,7 @@ show_icon_preview = False
 show_status_bar = show_tab_view = show_toolbar = show_pathbar = show_sidebar = False
 icon_size = 120
 text_size = 13
-filesystem = 'APFS'
+filesystem = 'HFS+'
+# its own guess forgets what nineteen thousand small files take beside themselves; what stays empty takes no room in the finished file
+size = '3600M'
 format = 'ULFO'
