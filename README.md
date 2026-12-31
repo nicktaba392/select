@@ -19,7 +19,7 @@ Open the file. If Windows says "Windows protected your PC", press *More info*, t
 
 1. Open the file, and drag **Select V4** onto **Applications**.
 2. Open it from Applications. The Mac shows *Verifying "Select V4"* for up to a minute or so, then says *"Select V4" Not Opened*. Press **Done** (not *Move to Trash*).
-3. Open **System Settings**, **Privacy & Security**, and scroll down to **Security**. Beside *"Select V4" was blocked*, press **Open Anyway**.
+3. Open **System Settings**, **Privacy & Security**, and scroll down to **Security**. Beside *"Select V4" was blocked*, press **Open Anyway**, and give your Mac's password. (The button is there for about an hour after step 2.)
 
 The Mac asks this once. It asks because no company signed the app.
 
