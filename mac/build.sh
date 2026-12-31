@@ -41,6 +41,6 @@ else
   APP="$APP" ICON="$HERE/over/mac/Select.icns" BACK="$W/background.tiff" v/bin/dmgbuild -s "$HERE/dmg.py" "Select V4" Select-V4-Mac.dmg
   hdiutil verify -quiet Select-V4-Mac.dmg && say "it reads well"
   shasum -a 256 Select-V4-Mac.dmg | tee Select-V4-Mac.dmg.sha256
-  ls -l Select-V4-Mac.dmg
+  ls -l Select-V4-Mac.dmg; [ "$(stat -f %z Select-V4-Mac.dmg)" -lt 2147483648 ] || { echo "too large for a release"; exit 1; }
 fi
 say done
