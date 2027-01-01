@@ -38,4 +38,3 @@ Everything else is in it: pictures, sounds, covers and the whole Spiritual libra
 
 - If you have 4.0 already, 4.1 takes its place and everything you keep stays. It puts a copy of everything aside first. 4.0 cannot open what 4.1 has opened, so use 4.1 on every computer you carry your things to.
 - On a Mac, a newer Select is put in the same way: drag it over the one in Applications. What you keep stays.
-- While this page is private, sign in to GitHub to download.
